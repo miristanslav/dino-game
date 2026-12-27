@@ -55,7 +55,7 @@
       const dx=(e.x-p.x)*unit*.78,dy=(e.y-p.y)*unit*.78;
       if(Math.abs(dx)>w*.65||Math.abs(dy)>h*.65)continue;
       const color=e.behavior==='grazer'?'#9bbd72':e.behavior==='territorial'?'#c0a06a':e.brute?'#944f40':'#bb7654';
-      const angle=Math.atan2(p.y-e.y,p.x-e.x);
+      const angle=e.attackWindup>0&&Number.isFinite(e.attackAngle)?e.attackAngle:(Number.isFinite(e.facingAngle)?e.facingAngle:0);
       fallbackDino(ctx,cx+dx,cy+dy,color,angle,Math.max(.72,Math.min(1.2,unit*1.4)),false,e.hp,e.maxHp);
       if(e.attackWindup>0){
         ctx.strokeStyle='#e66d58';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx+dx,cy+dy,25+Math.sin((data.time||0)*22)*3,0,Math.PI*2);ctx.stroke();
@@ -405,7 +405,7 @@
       const a=actor(id,e.brute?'brute':e.behavior,false,e.species||e.behavior,e.ageStage||'adult');
       a.root.scale.setScalar(ageScale(e.ageStage));
       a.root.visible=true;a.root.position.set((e.x-px)*unit,terrainHeight(e.x*unit,e.y*unit),(e.y-pz)*unit);
-      const dx=px-e.x,dy=pz-e.y;a.root.rotation.y=-Math.atan2(dy,dx);
+      const facing=e.attackWindup>0&&Number.isFinite(e.attackAngle)?e.attackAngle:(Number.isFinite(e.facingAngle)?e.facingAngle:0);a.root.rotation.y=-facing;
       const winding=(e.attackWindup||0)>0;
       const enemyMoving=!!(e.alerted||e.hostile||e.fleeing||winding);
       const gait=data.time*(enemyMoving?8.5:2.2)+i*.7;
