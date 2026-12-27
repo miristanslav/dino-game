@@ -98,8 +98,9 @@
   }
   function makeDino(kind,isPlayer=false,species=kind,ageStage='adult'){
     const root=new THREE.Group(), body=new THREE.Group();root.add(body);
+    const quadruped=species==='hadrosaur'||species==='ceratopsian';
     const skin=isPlayer?materials.player:(kind==='grazer'?materials.grazer:kind==='territorial'?materials.territorial:kind==='brute'?materials.brute:materials.hunter);
-    mesh(sphere,skin,body,0,.64,0,.72,.48,.42);
+    const bodyMass=mesh(sphere,skin,body,0,.64,0,.72,.48,.42);
     const neck=mesh(sphere,isPlayer?materials.playerLight:skin,body,.42,.98,0,.27,.48,.25);
     const head=mesh(sphere,skin,body,.76,1.3,0,.43,.3,.29);
     const snout=mesh(sphere,isPlayer?materials.playerLight:skin,body,1.02,1.18,0,.28,.17,.23);
@@ -111,7 +112,8 @@
       fang.rotation.z=Math.PI;
     }
     const tailPivot=new THREE.Group();tailPivot.position.set(-.48,.66,0);body.add(tailPivot);
-    mesh(cone,skin,tailPivot,-.43,0,0,.2,.95,.2).rotation.z=-Math.PI/2;
+    const tailMesh=mesh(cone,skin,tailPivot,-.43,0,0,.2,.95,.2);
+    tailMesh.rotation.z=-Math.PI/2;
     mesh(sphere,materials.belly,body,.05,.39,0,.48,.15,.34);
     for(let i=0;i<5;i++){
       const spike=mesh(cone,isPlayer?materials.playerLight:materials.claw,body,-.35+i*.19,1.08-Math.abs(i-2)*.035,0,.12,.28,.12);
@@ -120,41 +122,57 @@
     // Species anatomy is defined by the species rig below, not by behavior-color scaling.
     // Species-specific anatomy: each archetype changes the silhouette and functional body details.
     if(species==='hadrosaur'){
-      body.scale.set(1.22,.96,1.08);neck.scale.set(.29,.38,.27);
-      head.scale.set(.36,.24,.28);snout.scale.set(.34,.105,.23);
-      const crest=mesh(sphere,skin,body,.69,1.55,0,.19,.16,.17);
+      body.scale.set(1.18,.98,1.04);bodyMass.scale.set(.88,.43,.4);
+      neck.position.set(.43,.98,0);neck.scale.set(.3,.4,.27);
+      head.position.set(.78,1.27,0);head.scale.set(.36,.24,.28);
+      snout.position.set(1.03,1.16,0);snout.scale.set(.36,.11,.23);
+      tailPivot.scale.set(1.32,.9,.9);
+      const crest=mesh(sphere,skin,body,.69,1.53,0,.19,.16,.17);
       crest.rotation.z=.18;
+      mesh(sphere,skin,body,.39,.57,0,.36,.27,.39);
     }else if(species==='ceratopsian'){
-      body.scale.set(1.18,1.08,1.18);head.scale.set(.54,.42,.43);
-      snout.scale.set(.34,.19,.32);
-      const frill=mesh(new THREE.SphereGeometry(1,8,6),skin,body,.53,1.48,0,.38,.39,.09);
+      body.scale.set(1.16,1.08,1.16);bodyMass.scale.set(.78,.57,.5);
+      neck.position.set(.36,.91,0);neck.scale.set(.31,.42,.31);
+      head.position.set(.72,1.25,0);head.scale.set(.54,.42,.43);
+      snout.position.set(1.02,1.12,0);snout.scale.set(.34,.19,.32);
+      tailPivot.scale.set(.78,.9,.9);
+      const frill=mesh(new THREE.SphereGeometry(1,8,6),skin,body,.48,1.47,0,.4,.4,.1);
       frill.rotation.z=-.12;
       for(const side of [-1,1]){
-        const browHorn=mesh(cone,materials.claw,body,.96,1.62,side*.19,.085,.31,.085);
+        const browHorn=mesh(cone,materials.claw,body,.91,1.61,side*.22,.085,.31,.085);
         browHorn.rotation.z=-Math.PI/2.5;
       }
-      const noseHorn=mesh(cone,materials.claw,body,1.16,1.29,0,.075,.22,.075);
+      const noseHorn=mesh(cone,materials.claw,body,1.13,1.29,0,.075,.22,.075);
       noseHorn.rotation.z=-Math.PI/2;
+      mesh(sphere,skin,body,-.34,.56,0,.36,.32,.43);
     }else if(species==='raptor'||species==='theropod'){
-      body.scale.set(.94,.88,.86);neck.scale.set(.22,.43,.19);
-      head.scale.set(.45,.22,.2);snout.scale.set(.39,.105,.13);
-      for(const leg of [] ){} 
+      body.scale.set(.94,.9,.86);bodyMass.scale.set(.62,.36,.32);
+      neck.position.set(.42,1.01,0);neck.scale.set(.22,.43,.19);
+      head.position.set(.77,1.32,0);head.scale.set(.45,.22,.2);
+      snout.position.set(1.04,1.2,0);snout.scale.set(.39,.105,.13);
+      tailPivot.scale.set(1.5,.82,.82);
+      mesh(sphere,skin,body,-.32,.61,0,.32,.28,.31);
     }else if(species==='tyrannosaur'){
-      body.scale.set(1.25,1.13,1.12);head.scale.set(.62,.43,.39);
-      snout.scale.set(.43,.22,.3);neck.scale.set(.31,.5,.27);
+      body.scale.set(1.22,1.1,1.08);bodyMass.scale.set(.88,.6,.49);
+      neck.position.set(.42,.98,0);neck.scale.set(.31,.5,.27);
+      head.position.set(.81,1.31,0);head.scale.set(.62,.43,.39);
+      snout.position.set(1.16,1.18,0);snout.scale.set(.43,.22,.3);
+      tailPivot.scale.set(1.24,1.05,1.05);
+      mesh(sphere,skin,body,-.31,.61,0,.39,.34,.4);
     }
     const eyes=[];
+    const eyeX=species==='ceratopsian'?.76:species==='tyrannosaur'?1.02:species==='hadrosaur'?.83:.93;
+    const eyeY=species==='ceratopsian'?1.39:1.36;
     for(const side of [-1,1]){
-      const eye=new THREE.Group();eye.position.set(.93,1.39,side*.205);body.add(eye);
+      const eye=new THREE.Group();eye.position.set(eyeX,eyeY,side*(species==='ceratopsian'?.3:.205));body.add(eye);
       mesh(sphere,materials.eye,eye,0,0,0,.095,.105,.055);
       mesh(sphere,materials.pupil,eye,.035,0,side*.045,.043,.055,.028);
       eyes.push(eye);
     }
     const legs=[],arms=[];
-    const quadruped=species==='hadrosaur'||species==='ceratopsian';
     function makeLeg(x,baseY,side,front=false){
-      const leg=new THREE.Group();leg.position.set(x,baseY,side*.27);body.add(leg);
-      const upperScale=front?.145:.19;
+      const leg=new THREE.Group();leg.position.set(x,baseY,side*(quadruped?.31:.27));body.add(leg);
+      const upperScale=front?(species==='ceratopsian'?.19:.15):(species==='tyrannosaur'?.23:species==='raptor'?.17:.19);
       mesh(sphere,skin,leg,0,-.14,0,upperScale,.28,upperScale*.9);
       const knee=new THREE.Group();knee.position.set(front?.01:.015,-.27,0);leg.add(knee);
       mesh(sphere,skin,knee,.015,-.1,0,front?.105:.12,.21,front?.1:.12);
@@ -170,7 +188,19 @@
       if(quadruped)makeLeg(.43,.52,side,true);
       else{const armGroup=new THREE.Group();armGroup.position.set(.43,.67,side*.25);body.add(armGroup);const arm=mesh(sphere,skin,armGroup,0,-.04,0,.12,.23,.11);arm.rotation.z=-.35;if(species==='tyrannosaur')armGroup.scale.set(.72,.72,.72);arms.push(armGroup);}
     }
-    if(ageStage==='hatchling'){body.scale.multiplyScalar(.94);head.scale.set(head.scale.x*1.13,head.scale.y*1.12,head.scale.z*1.12);neck.scale.set(neck.scale.x*.88,neck.scale.y*.9,neck.scale.z*.9);legs.forEach(leg=>leg.scale.multiplyScalar(.88));}
+    if(ageStage==='hatchling'){
+      // Hatchlings have juvenile proportions, not merely a smaller adult mesh.
+      body.scale.multiplyScalar(.94);
+      head.scale.multiplyScalar(1.18);
+      neck.scale.multiplyScalar(.9);
+      legs.forEach(leg=>leg.scale.set(leg.scale.x*.92,leg.scale.y*.82,leg.scale.z*1.06));
+      tailPivot.scale.multiplyScalar(.82);
+      eyes.forEach(eye=>eye.scale.setScalar(1.2));
+    }else if(ageStage==='juvenile'){
+      head.scale.multiplyScalar(1.08);
+      legs.forEach(leg=>leg.scale.y*=.94);
+      eyes.forEach(eye=>eye.scale.setScalar(1.08));
+    }
     const healthGroup=new THREE.Group();root.add(healthGroup);
     const healthBack=mesh(new THREE.BoxGeometry(.8,.075,.04),materials.playerDark,healthGroup,0,1.95,0);
     const healthFill=mesh(new THREE.BoxGeometry(1,.055,.05),materials.health,healthGroup,0,1.96,.03);
@@ -328,7 +358,7 @@
     a=makeDino(kind,isPlayer,species,ageStage);scene.add(a.root);actors.set(id,a);return a;
   }
   function ageScale(stage){
-    return stage==='hatchling'?.82:stage==='juvenile'?.88:stage==='subadult'?.95:stage==='elder'?.98:1;
+    return stage==='hatchling'?.88:stage==='juvenile'?.91:stage==='subadult'?.96:stage==='elder'?.98:1;
   }
   function render(data){
     if(fallbackMode){fallbackRender(data);return;}
@@ -337,7 +367,7 @@
     const px=p.x||0,pz=p.y||0,unit=WORLD_UNIT;
     worldRoot.position.set(-px*unit,0,-pz*unit);
     const aspect=width/Math.max(1,height),portraitZoom=aspect<1.15?Math.min(1.78,1+(1.15-aspect)*1.05):1;
-    const ageCamera=p.ageStage==='hatchling'?.76:p.ageStage==='juvenile'?.84:p.ageStage==='subadult'?.93:1;
+    const ageCamera=p.ageStage==='hatchling'?.70:p.ageStage==='juvenile'?.82:p.ageStage==='subadult'?.92:1;
     camera.position.set(0,18.5*portraitZoom*ageCamera,16.5*portraitZoom*ageCamera);camera.lookAt(0,0,0);
     // Re-center a persistent jungle set around the moving player; avoid creating objects per frame.
     const playerActor=actor('player','player',true,p.species||'theropod',p.ageStage||'adult');
