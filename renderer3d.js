@@ -103,10 +103,13 @@
     const neck=mesh(sphere,isPlayer?materials.playerLight:skin,body,.42,.98,0,.27,.48,.25);
     const head=mesh(sphere,skin,body,.76,1.3,0,.43,.3,.29);
     const snout=mesh(sphere,isPlayer?materials.playerLight:skin,body,1.02,1.18,0,.28,.17,.23);
-    // Hinged lower jaw adds a readable bite/roar response to the existing body rig.
-    const jawPivot=new THREE.Group();jawPivot.position.set(.9,1.105,0);body.add(jawPivot);
-    mesh(sphere,materials.belly,jawPivot,.17,-.045,0,.265,.075,.19);
-    for(let tooth=0;tooth<3;tooth++)mesh(cone,materials.claw,jawPivot,.09+tooth*.085,.018,(tooth-1)*.075,.028,.075,.028);
+    // A broad lower jaw is hinged behind the muzzle so the opening reads clearly in motion.
+    const jawPivot=new THREE.Group();jawPivot.position.set(.79,1.105,0);body.add(jawPivot);
+    mesh(sphere,materials.playerDark,jawPivot,.23,-.075,0,.34,.105,.235);
+    for(let tooth=0;tooth<4;tooth++){
+      const fang=mesh(cone,materials.claw,jawPivot,.12+tooth*.075,.018,(tooth-1.5)*.105,.032,.085,.032);
+      fang.rotation.z=Math.PI;
+    }
     const tailPivot=new THREE.Group();tailPivot.position.set(-.48,.66,0);body.add(tailPivot);
     mesh(cone,skin,tailPivot,-.43,0,0,.2,.95,.2).rotation.z=-Math.PI/2;
     mesh(sphere,materials.belly,body,.05,.39,0,.48,.15,.34);
@@ -149,10 +152,13 @@
         }
       }
     }
-    const eyeL=mesh(sphere,materials.eye,body,.93,1.39,-.205,.095,.105,.055);
-    mesh(sphere,materials.pupil,body,.965,1.39,-.25,.043,.055,.028);
-    const eyeR=mesh(sphere,materials.eye,body,.93,1.39,.205,.095,.105,.055);
-    mesh(sphere,materials.pupil,body,.965,1.39,.25,.043,.055,.028);
+    const eyes=[];
+    for(const side of [-1,1]){
+      const eye=new THREE.Group();eye.position.set(.93,1.39,side*.205);body.add(eye);
+      mesh(sphere,materials.eye,eye,0,0,0,.095,.105,.055);
+      mesh(sphere,materials.pupil,eye,.035,0,side*.045,.043,.055,.028);
+      eyes.push(eye);
+    }
     const legs=[],arms=[];
     for(const side of [-1,1]){
       const leg=new THREE.Group();leg.position.set(-.12,.48,side*.24);body.add(leg);
@@ -178,7 +184,7 @@
     attackWarning.rotation.x=-Math.PI/2;attackWarning.visible=false;
     healthGroup.visible=false;
     body.traverse(node=>{if(node.isMesh)node.castShadow=true;});
-    return {root,body,legs,arms,tailPivot,jawPivot,eyes:[eyeL,eyeR],healthGroup,healthFill,attackWarning,kind,isPlayer};
+    return {root,body,legs,arms,tailPivot,jawPivot,eyes,healthGroup,healthFill,attackWarning,kind,isPlayer};
   }
   function addFern(x,z,s=1){
     const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(s);
@@ -347,9 +353,9 @@
     playerActor.body.position.y=moving?Math.max(0,Math.sin(playerPhase*2))*.055:Math.sin(data.time*1.8)*.008;
     playerActor.body.position.x=attacking?attackPulse*.105:0;
     playerActor.body.rotation.z=(moving?Math.sin(playerPhase*2)*.024:Math.sin(data.time*1.3)*.008)-(attacking?attackPulse*.055:0);
-    playerActor.jawPivot.rotation.z=attacking?-.24*attackPulse:Math.sin(data.time*1.7)*.008;
+    playerActor.jawPivot.rotation.z=attacking?-.62*attackPulse:Math.sin(data.time*1.7)*.008;
     const playerBlink=Math.pow(Math.max(0,Math.cos(data.time*.83+1.1)),48);
-    playerActor.eyes.forEach(eye=>{eye.scale.y=.105*(1-playerBlink*.88);});
+    playerActor.eyes.forEach(eye=>{eye.scale.y=1-playerBlink*.94;});
     playerActor.legs.forEach((leg,i)=>{
       const phase=playerPhase+(i===0?0:Math.PI);
       const swing=moving?Math.sin(phase):0;
@@ -379,9 +385,9 @@
       }
       a.body.position.y=e.hit>0?.065:enemyMoving?Math.max(0,Math.sin(gait*2))*.035:Math.sin(gait)*.008;
       a.body.rotation.z=e.hit>0?-.075:winding?-.12+Math.sin(data.time*24)*.025:Math.sin(gait*.5)*.012;
-      a.jawPivot.rotation.z=winding?-.2-Math.max(0,Math.sin(data.time*24))*.07:e.hit>0?-.12:Math.sin(gait*.7)*.006;
+      a.jawPivot.rotation.z=winding?-.48-Math.max(0,Math.sin(data.time*24))*.16:e.hit>0?-.38:Math.sin(gait*.7)*.006;
       const blink=Math.pow(Math.max(0,Math.cos(data.time*.71+i*2.37)),52);
-      a.eyes.forEach(eye=>{eye.scale.y=.105*(1-blink*.88);});
+      a.eyes.forEach(eye=>{eye.scale.y=1-blink*.94;});
       a.legs.forEach((leg,j)=>{
         const phase=gait+(j===0?0:Math.PI),swing=enemyMoving?Math.sin(phase):0;
         leg.rotation.z=swing*.4;
