@@ -151,7 +151,7 @@
     }
     const eyeL=mesh(sphere,materials.eye,body,.93,1.39,-.205,.095,.105,.055);
     mesh(sphere,materials.pupil,body,.965,1.39,-.25,.043,.055,.028);
-    mesh(sphere,materials.eye,body,.93,1.39,.205,.095,.105,.055);
+    const eyeR=mesh(sphere,materials.eye,body,.93,1.39,.205,.095,.105,.055);
     mesh(sphere,materials.pupil,body,.965,1.39,.25,.043,.055,.028);
     const legs=[],arms=[];
     for(const side of [-1,1]){
@@ -178,7 +178,7 @@
     attackWarning.rotation.x=-Math.PI/2;attackWarning.visible=false;
     healthGroup.visible=false;
     body.traverse(node=>{if(node.isMesh)node.castShadow=true;});
-    return {root,body,legs,arms,tailPivot,jawPivot,healthGroup,healthFill,attackWarning,kind,isPlayer};
+    return {root,body,legs,arms,tailPivot,jawPivot,eyes:[eyeL,eyeR],healthGroup,healthFill,attackWarning,kind,isPlayer};
   }
   function addFern(x,z,s=1){
     const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(s);
@@ -348,6 +348,8 @@
     playerActor.body.position.x=attacking?attackPulse*.105:0;
     playerActor.body.rotation.z=(moving?Math.sin(playerPhase*2)*.024:Math.sin(data.time*1.3)*.008)-(attacking?attackPulse*.055:0);
     playerActor.jawPivot.rotation.z=attacking?-.24*attackPulse:Math.sin(data.time*1.7)*.008;
+    const playerBlink=Math.pow(Math.max(0,Math.cos(data.time*.83+1.1)),48);
+    playerActor.eyes.forEach(eye=>{eye.scale.y=.105*(1-playerBlink*.88);});
     playerActor.legs.forEach((leg,i)=>{
       const phase=playerPhase+(i===0?0:Math.PI);
       const swing=moving?Math.sin(phase):0;
@@ -378,6 +380,8 @@
       a.body.position.y=e.hit>0?.065:enemyMoving?Math.max(0,Math.sin(gait*2))*.035:Math.sin(gait)*.008;
       a.body.rotation.z=e.hit>0?-.075:winding?-.12+Math.sin(data.time*24)*.025:Math.sin(gait*.5)*.012;
       a.jawPivot.rotation.z=winding?-.2-Math.max(0,Math.sin(data.time*24))*.07:e.hit>0?-.12:Math.sin(gait*.7)*.006;
+      const blink=Math.pow(Math.max(0,Math.cos(data.time*.71+i*2.37)),52);
+      a.eyes.forEach(eye=>{eye.scale.y=.105*(1-blink*.88);});
       a.legs.forEach((leg,j)=>{
         const phase=gait+(j===0?0:Math.PI),swing=enemyMoving?Math.sin(phase):0;
         leg.rotation.z=swing*.4;
