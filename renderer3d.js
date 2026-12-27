@@ -103,6 +103,10 @@
     const neck=mesh(sphere,isPlayer?materials.playerLight:skin,body,.42,.98,0,.27,.48,.25);
     const head=mesh(sphere,skin,body,.76,1.3,0,.43,.3,.29);
     const snout=mesh(sphere,isPlayer?materials.playerLight:skin,body,1.02,1.18,0,.28,.17,.23);
+    // Hinged lower jaw adds a readable bite/roar response to the existing body rig.
+    const jawPivot=new THREE.Group();jawPivot.position.set(.9,1.105,0);body.add(jawPivot);
+    mesh(sphere,materials.belly,jawPivot,.17,-.045,0,.265,.075,.19);
+    for(let tooth=0;tooth<3;tooth++)mesh(cone,materials.claw,jawPivot,.09+tooth*.085,.018,(tooth-1)*.075,.028,.075,.028);
     const tailPivot=new THREE.Group();tailPivot.position.set(-.48,.66,0);body.add(tailPivot);
     mesh(cone,skin,tailPivot,-.43,0,0,.2,.95,.2).rotation.z=-Math.PI/2;
     mesh(sphere,materials.belly,body,.05,.39,0,.48,.15,.34);
@@ -133,8 +137,6 @@
         neck.scale.set(.24,.42,.22);
         head.scale.set(.48,.25,.24);
         snout.scale.set(.34,.12,.17);
-        const jaw=mesh(sphere,materials.belly,body,1.04,1.08,0,.27,.055,.17);
-        jaw.rotation.z=-.08;
       }else if(kind==='brute'){
         body.scale.set(1.24,1.12,1.15);
         head.scale.set(.49,.36,.37);
@@ -176,7 +178,7 @@
     attackWarning.rotation.x=-Math.PI/2;attackWarning.visible=false;
     healthGroup.visible=false;
     body.traverse(node=>{if(node.isMesh)node.castShadow=true;});
-    return {root,body,legs,arms,tailPivot,healthGroup,healthFill,attackWarning,kind,isPlayer};
+    return {root,body,legs,arms,tailPivot,jawPivot,healthGroup,healthFill,attackWarning,kind,isPlayer};
   }
   function addFern(x,z,s=1){
     const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.scale.setScalar(s);
@@ -345,6 +347,7 @@
     playerActor.body.position.y=moving?Math.max(0,Math.sin(playerPhase*2))*.055:Math.sin(data.time*1.8)*.008;
     playerActor.body.position.x=attacking?attackPulse*.105:0;
     playerActor.body.rotation.z=(moving?Math.sin(playerPhase*2)*.024:Math.sin(data.time*1.3)*.008)-(attacking?attackPulse*.055:0);
+    playerActor.jawPivot.rotation.z=attacking?-.24*attackPulse:Math.sin(data.time*1.7)*.008;
     playerActor.legs.forEach((leg,i)=>{
       const phase=playerPhase+(i===0?0:Math.PI);
       const swing=moving?Math.sin(phase):0;
@@ -374,6 +377,7 @@
       }
       a.body.position.y=e.hit>0?.065:enemyMoving?Math.max(0,Math.sin(gait*2))*.035:Math.sin(gait)*.008;
       a.body.rotation.z=e.hit>0?-.075:winding?-.12+Math.sin(data.time*24)*.025:Math.sin(gait*.5)*.012;
+      a.jawPivot.rotation.z=winding?-.2-Math.max(0,Math.sin(data.time*24))*.07:e.hit>0?-.12:Math.sin(gait*.7)*.006;
       a.legs.forEach((leg,j)=>{
         const phase=gait+(j===0?0:Math.PI),swing=enemyMoving?Math.sin(phase):0;
         leg.rotation.z=swing*.4;
