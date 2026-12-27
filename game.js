@@ -2,6 +2,48 @@
 'use strict';
 const canvas=document.getElementById('gameCanvas');
 const $=id=>document.getElementById(id);
+
+function installEmergencyRenderer(){
+  if(window.Dino3D&&window.Dino3D.ready)return;
+  let ctx=null,w=innerWidth,h=innerHeight,dpr=1;
+  try{ctx=canvas.getContext('2d')}catch(error){console.error('Emergency canvas renderer:',error)}
+  if(!ctx){window.Dino3D={ready:false,error:new Error('Не удалось создать графический контекст')};return}
+  function resize(){
+    w=Math.max(1,innerWidth);h=Math.max(1,innerHeight);dpr=Math.min(1.5,window.devicePixelRatio||1);
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    canvas.style.visibility='visible';ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function drawDino(x,y,color,angle,scale,hp,maxHp){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle||0);ctx.scale(scale,scale);
+    ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(0,8,19,10,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(-2,0,19,11,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-15,-2);ctx.lineTo(-31,-8);ctx.lineTo(-24,5);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.ellipse(12,-7,9,7,-.25,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f4edcf';ctx.beginPath();ctx.arc(16,-9,2,0,Math.PI*2);ctx.fill();
+    if(hp!==undefined){ctx.fillStyle='#182018';ctx.fillRect(-15,-23,30,4);ctx.fillStyle='#e46d59';ctx.fillRect(-15,-23,30*Math.max(0,Math.min(1,hp/Math.max(1,maxHp||hp))),4)}
+    ctx.restore();
+  }
+  function render(data){
+    const p=data.player||{x:0,y:0,dx:1,dy:0},cx=w/2,cy=h*.52,unit=Math.min(w/560,h/800)*.85;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#263f2c';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='rgba(150,180,120,.12)';
+    for(let x=0;x<w;x+=48)for(let y=0;y<h;y+=48){ctx.beginPath();ctx.arc((x-(p.x*.18)%48+w)%w,(y-(p.y*.18)%48+h)%h,2,0,Math.PI*2);ctx.fill()}
+    for(const e of (data.enemies||[])){
+      const dx=(e.x-p.x)*unit*.8,dy=(e.y-p.y)*unit*.8;
+      if(Math.abs(dx)>w*.62||Math.abs(dy)>h*.62)continue;
+      const color=e.brute?'#944f40':e.behavior==='grazer'?'#9bbd72':e.behavior==='territorial'?'#c0a06a':'#bb7654';
+      drawDino(cx+dx,cy+dy,color,Math.atan2(p.y-e.y,p.x-e.x),Math.max(.7,Math.min(1.2,unit*1.35)),e.hp,e.maxHp);
+      if(e.attackWindup>0){ctx.strokeStyle='#e66d58';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx+dx,cy+dy,24,0,Math.PI*2);ctx.stroke()}
+    }
+    for(const o of (data.orbs||[])){ctx.fillStyle='#f5d77c';ctx.beginPath();ctx.arc(cx+(o.x-p.x)*unit*.8,cy+(o.y-p.y)*unit*.8,5,0,Math.PI*2);ctx.fill()}
+    drawDino(cx,cy,'#83bd57',Math.atan2(p.dy||0,p.dx||1),Math.max(.9,Math.min(1.4,unit*1.5)));
+    ctx.fillStyle='rgba(235,242,220,.8)';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('РЕЖИМ СОВМЕСТИМОСТИ',cx,h-22);
+  }
+  resize();
+  window.Dino3D={ready:true,mode:'emergency-2d',error:null,resize,render};
+  console.warn('Dino Game: activated emergency renderer because the 3D renderer was unavailable');
+}
+installEmergencyRenderer();
 const ui={menu:$('menu'),hud:$('hud'),controls:$('mobileControls'),pause:$('pauseScreen'),level:$('levelScreen'),over:$('gameOverScreen'),changelog:$('changelog'),hint:$('worldHint'),profile:$('profileScreen')};
 const SAVE_KEY='dino_game_rpg_save_v1';
 const saved=(()=>{try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}catch{return {}}})();
